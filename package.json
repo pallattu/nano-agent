@@ -53,6 +53,8 @@
     "demo": "npm run build && node examples/refund-demo.mjs",
     "benchmark": "npm run build && node examples/benchmark.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
+    "test:vscode": "npm run build && npm --prefix extensions/vscode run lint && npm --prefix extensions/vscode test",
+    "package:vscode": "npm run build && npm --prefix extensions/vscode run package",
     "prepublishOnly": "npm test"
   },
   "peerDependencies": {

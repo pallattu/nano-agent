@@ -371,6 +371,23 @@ Returns a built-in pricing estimate when Nano Agent recognizes a model name.
 
 Test/demo adapter for deterministic local examples.
 
+## VS Code Extension
+
+The companion VS Code extension (`Pallattu.nano-agent-vscode`) lives in [extensions/vscode](./extensions/vscode) and runs local prompt-budget analysis, compaction, fixture generation, and `@nano-agent` Copilot Chat inspection without MCP or external services.
+
+Install from the Visual Studio Marketplace:
+
+```text
+ext install Pallattu.nano-agent-vscode
+```
+
+Or build a VSIX locally from the repository root:
+
+```sh
+npm --prefix extensions/vscode ci
+npm run package:vscode
+```
+
 ## What This Is Not
 
 Nano Agent is not a full agent framework, vector memory system, prompt engineering platform, workflow engine, or dashboard.

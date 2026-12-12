@@ -26,3 +26,12 @@ jobs:
 
       - name: Pack
         run: npm pack --dry-run
+
+      - name: Install VS Code extension
+        run: npm --prefix extensions/vscode ci
+
+      - name: Test VS Code extension
+        run: npm run test:vscode
+
+      - name: Package VS Code extension
+        run: npm run package:vscode

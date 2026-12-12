@@ -1,0 +1,43 @@
+name: Publish VS Code Extension
+
+on:
+  push:
+    tags:
+      - "vscode-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish-vscode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install root
+        run: npm ci
+
+      - name: Test root
+        run: npm test
+
+      - name: Install extension
+        run: npm --prefix extensions/vscode ci
+
+      - name: Test extension
+        run: npm run test:vscode
+
+      - name: Package VSIX
+        run: npm run package:vscode
+
+      - name: Publish to Visual Studio Marketplace
+        run: npm --prefix extensions/vscode run deploy
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}

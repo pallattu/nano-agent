@@ -6,18 +6,20 @@ Nano Agent (`@pallattu/nano-agent`) is a lightweight TypeScript runtime, CLI, an
 ## Commands
 - `npm run build`: Compile `src/` to `dist/` with TypeScript (`tsc`).
 - `npm test`: Build and run all unit tests with Node's test runner (`node --test tests/*.test.mjs`).
+- `npm run test:vscode`: Build core, type-check, and run unit tests for `extensions/vscode`.
+- `npm run package:vscode`: Build core and package `extensions/vscode/nano-agent-vscode-<version>.vsix`.
 - `npm run demo`: Build and run the refund demo (`examples/refund-demo.mjs`).
 - `npm run benchmark`: Build and run fixture benchmarks (`examples/benchmark.mjs`).
 - `npm pack --dry-run`: Inspect the npm package tarball contents.
 
 ## Repository Layout
 - `src/`: Core runtime (`context.ts`, `agent.ts`, `memory.ts`, `ranking.ts`, `validator.ts`, `tokenizer.ts`, `adapters.ts`, `pricing.ts`, `cli.ts`, `types.ts`, `index.ts`).
+- `extensions/vscode/`: Companion VS Code extension (`Pallattu.nano-agent-vscode`), bundled with `esbuild` and packaged via `vsce package --no-dependencies`.
 - `benchmarks/fixtures/`: JSON benchmark fixtures.
 - `examples/`: Runnable provider and GitHub Action examples.
 - `site/`: Static interactive demo hosted at `https://nano-agent.pages.dev`.
 - `tests/`: Unit and CLI test suites (`*.test.mjs`).
 - `action.yml`: Composite GitHub Action (`uses: jacob-git/nano-agent@v0`).
-- Companion VS Code extension repo: `/Users/jacobgeorge/Projects/nano-agent-vscode` (Marketplace ID `Pallattu.nano-agent-vscode`).
 
 ## Architecture Guardrails
 - Keep zero runtime dependencies (`openai` stays an optional peer dependency).
