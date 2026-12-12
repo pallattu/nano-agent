@@ -102,7 +102,7 @@ jobs:
         with:
           node-version: 22
 
-      - uses: jacob-git/nano-agent@v0
+      - uses: pallattu/nano-agent@v0
         with:
           input: benchmarks/fixtures/support-ticket.json
           max-input-tokens: ${getMaxInputTokens()}

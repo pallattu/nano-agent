@@ -83,7 +83,7 @@ If Copilot Chat appears to hang, run `Nano Agent: Show Diagnostics` and check th
 
 ## Development
 
-From the repository root (`jacob-git/nano-agent`):
+From the repository root (`pallattu/nano-agent`):
 
 ```sh
 npm install

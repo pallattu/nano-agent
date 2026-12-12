@@ -8,13 +8,13 @@
   "icon": "media/icon.png",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jacob-git/nano-agent.git",
+    "url": "git+https://github.com/pallattu/nano-agent.git",
     "directory": "extensions/vscode"
   },
   "bugs": {
-    "url": "https://github.com/jacob-git/nano-agent/issues"
+    "url": "https://github.com/pallattu/nano-agent/issues"
   },
-  "homepage": "https://github.com/jacob-git/nano-agent/tree/main/extensions/vscode#readme",
+  "homepage": "https://github.com/pallattu/nano-agent/tree/main/extensions/vscode#readme",
   "engines": {
     "vscode": "^1.103.0"
   },

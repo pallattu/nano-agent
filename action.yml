@@ -1,6 +1,6 @@
 name: Nano Agent Prompt Budget
 description: Check that a prompt/context JSON file fits a Nano Agent input-token budget.
-author: jacob-git
+author: Pallattu
 
 inputs:
   input:

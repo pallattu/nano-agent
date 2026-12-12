@@ -1,6 +1,6 @@
 # Nano Agent
 
-[![CI](https://github.com/jacob-git/nano-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/jacob-git/nano-agent/actions/workflows/ci.yml)
+[![CI](https://github.com/pallattu/nano-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/pallattu/nano-agent/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/@pallattu/nano-agent.svg)](https://www.npmjs.com/package/@pallattu/nano-agent)
 [![license](https://img.shields.io/npm/l/@pallattu/nano-agent.svg)](./LICENSE)
 
@@ -240,7 +240,7 @@ See `examples/github-action/prompt-budget.yml` for a GitHub Actions workflow.
 Or use the reusable action:
 
 ```yaml
-- uses: jacob-git/nano-agent@v0
+- uses: pallattu/nano-agent@v0
   with:
     input: prompts/support-ticket.json
     max-input-tokens: 1200

@@ -26,11 +26,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jacob-git/nano-agent.git"
+    "url": "git+https://github.com/pallattu/nano-agent.git"
   },
   "homepage": "https://nano-agent.pages.dev",
   "bugs": {
-    "url": "https://github.com/jacob-git/nano-agent/issues"
+    "url": "https://github.com/pallattu/nano-agent/issues"
   },
   "keywords": [
     "ai",

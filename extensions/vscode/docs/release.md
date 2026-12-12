@@ -1,13 +1,13 @@
 # Release Process
 
-Nano Agent for VS Code publishes to the Visual Studio Marketplace from GitHub Actions (`jacob-git/nano-agent`) when a `vscode-v*` tag is pushed, or manually from a packaged `.vsix` file.
+Nano Agent for VS Code publishes to the Visual Studio Marketplace from GitHub Actions (`pallattu/nano-agent`) when a `vscode-v*` tag is pushed, or manually from a packaged `.vsix` file.
 
 ## One-time setup
 
-Add the Marketplace publishing token as a GitHub Actions secret on `jacob-git/nano-agent`:
+Add the Marketplace publishing token as a GitHub Actions secret on `pallattu/nano-agent`:
 
 ```sh
-gh secret set VSCE_PAT --repo jacob-git/nano-agent
+gh secret set VSCE_PAT --repo pallattu/nano-agent
 ```
 
 Paste a Visual Studio Marketplace / Azure DevOps Personal Access Token that can publish extensions for the `Pallattu` publisher.

@@ -19,7 +19,7 @@ Nano Agent (`@pallattu/nano-agent`) is a lightweight TypeScript runtime, CLI, an
 - `examples/`: Runnable provider and GitHub Action examples.
 - `site/`: Static interactive demo hosted at `https://nano-agent.pages.dev`.
 - `tests/`: Unit and CLI test suites (`*.test.mjs`).
-- `action.yml`: Composite GitHub Action (`uses: jacob-git/nano-agent@v0`).
+- `action.yml`: Composite GitHub Action (`uses: pallattu/nano-agent@v0`).
 
 ## Architecture Guardrails
 - Keep zero runtime dependencies (`openai` stays an optional peer dependency).
@@ -29,5 +29,5 @@ Nano Agent (`@pallattu/nano-agent`) is a lightweight TypeScript runtime, CLI, an
 
 ## VS Code Extension & Plugin Publishing Defaults
 - Visual Studio Marketplace / Open VSX publisher: `Pallattu`
-- npm scope: `@pallattu`, GitHub owner: `jacob-git`, license: `MIT`
+- npm scope: `@pallattu`, GitHub owner: `pallattu`, license: `MIT`
 - Package VSIX releases with `npx --yes @vscode/vsce package` (`--no-dependencies` when bundled) for manual upload or tag-based CI publishing.
