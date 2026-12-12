@@ -32,13 +32,15 @@ export function memoryToText(memory: NanoMemorySnapshot): string {
 export function summarizeMessages(messages: NanoModelMessage[] = [], maxRecentMessages = 6): {
   recent: NanoModelMessage[];
   dropped: string[];
+  droppedMessages: NanoModelMessage[];
 } {
   const safeMax = Math.max(0, Math.floor(maxRecentMessages));
-  if (messages.length <= safeMax) return { recent: [...messages], dropped: [] };
+  if (messages.length <= safeMax) return { recent: [...messages], dropped: [], droppedMessages: [] };
   const droppedCount = messages.length - safeMax;
   return {
     recent: messages.slice(-safeMax),
     dropped: [`Dropped ${droppedCount} older message${droppedCount === 1 ? "" : "s"} outside recent window.`],
+    droppedMessages: messages.slice(0, droppedCount),
   };
 }
 

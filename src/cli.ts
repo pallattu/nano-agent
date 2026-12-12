@@ -3,7 +3,12 @@ import { readFile } from "node:fs/promises";
 import { stdin, exit } from "node:process";
 import { buildNanoContext } from "./context.js";
 import { estimateTokens } from "./tokenizer.js";
-import type { NanoAgentConfig, NanoContextInput, NanoMemoryInput } from "./types.js";
+import type {
+  NanoAgentConfig,
+  NanoContextInput,
+  NanoMemoryInput,
+  NanoPromptLayout,
+} from "./types.js";
 
 type CliOptions = {
   command: "demo" | "budget" | "help";
@@ -12,7 +17,11 @@ type CliOptions = {
   maxInputTokens?: number;
   reserveOutputTokens?: number;
   maxRecentMessages?: number;
+  contextRanking?: "semantic" | "length";
+  promptLayout?: NanoPromptLayout;
   failOnOverBudget?: boolean;
+  failOnDropped?: boolean;
+  failOnNaiveOverBudget?: boolean;
 };
 
 type BudgetFile = NanoContextInput & {
@@ -23,6 +32,9 @@ type BudgetFile = NanoContextInput & {
   };
   maxRecentMessages?: number;
   globalMemory?: NanoMemoryInput;
+  contextRanking?: "semantic" | "length";
+  promptLayout?: NanoPromptLayout;
+  stableContextKeys?: string[];
 };
 
 const options = parseArgs(process.argv.slice(2));
@@ -45,6 +57,8 @@ async function runBudget(options: CliOptions): Promise<void> {
   const maxInputTokens = options.maxInputTokens ?? input.budget?.maxInputTokens ?? 1200;
   const reserveOutputTokens = options.reserveOutputTokens ?? input.budget?.reserveOutputTokens;
   const maxRecentMessages = options.maxRecentMessages ?? input.maxRecentMessages ?? 6;
+  const contextRanking = options.contextRanking ?? input.contextRanking;
+  const promptLayout = options.promptLayout ?? input.promptLayout;
   const packet = buildNanoContext(input, {
     budget: {
       maxInputTokens,
@@ -52,7 +66,13 @@ async function runBudget(options: CliOptions): Promise<void> {
     },
     memory: input.globalMemory,
     maxRecentMessages,
-  } satisfies Pick<NanoAgentConfig, "budget" | "memory" | "maxRecentMessages">);
+    ...(contextRanking === undefined ? {} : { contextRanking }),
+    ...(promptLayout === undefined ? {} : { promptLayout }),
+    ...(input.stableContextKeys === undefined ? {} : { stableContextKeys: input.stableContextKeys }),
+  } satisfies Pick<
+    NanoAgentConfig,
+    "budget" | "memory" | "maxRecentMessages" | "contextRanking" | "promptLayout" | "stableContextKeys"
+  >);
 
   if (options.output === "json") {
     console.log(JSON.stringify(packet, null, 2));
@@ -63,6 +83,12 @@ async function runBudget(options: CliOptions): Promise<void> {
   }
 
   if (options.failOnOverBudget && packet.inputTokens > maxInputTokens) {
+    exit(2);
+  }
+  if (options.failOnDropped && packet.dropped.length > 0) {
+    exit(2);
+  }
+  if (options.failOnNaiveOverBudget && packet.originalTokens > maxInputTokens) {
     exit(2);
   }
 }
@@ -127,6 +153,9 @@ function parseBudgetJson(raw: string): BudgetFile {
       budget: parsed.budget,
       maxRecentMessages: parsed.maxRecentMessages,
       globalMemory: parsed.globalMemory,
+      contextRanking: parsed.contextRanking,
+      promptLayout: parsed.promptLayout,
+      stableContextKeys: parsed.stableContextKeys ?? parsed.input.stableContextKeys,
     } as BudgetFile;
   }
   if (!parsed.goal) {
@@ -145,9 +174,10 @@ async function readStdin(): Promise<string> {
 
 function printBudgetTable(packet: ReturnType<typeof buildNanoContext>, maxInputTokens: number): void {
   const savedPercent = (packet.savedRatio * 100).toFixed(1);
+  const layoutLine = packet.layout === "cache-aware" ? `\nLayout:        ${packet.layout}` : "";
   console.log(`Nano Agent Budget
 
-Goal: ${packet.goal}
+Goal: ${packet.goal}${layoutLine}
 
 Budget:        ${maxInputTokens.toLocaleString()} tokens
 Naive context: ${packet.originalTokens.toLocaleString()} tokens
@@ -192,8 +222,26 @@ function parseArgs(args: string[]): CliOptions {
     } else if (arg === "--max-recent-messages") {
       options.maxRecentMessages = parsePositiveInteger(arg, requireValue(arg, next));
       index += 1;
+    } else if (arg === "--context-ranking") {
+      const value = requireValue(arg, next);
+      if (value !== "semantic" && value !== "length") {
+        throw new TypeError("--context-ranking must be semantic or length.");
+      }
+      options.contextRanking = value;
+      index += 1;
+    } else if (arg === "--prompt-layout") {
+      const value = requireValue(arg, next);
+      if (value !== "priority" && value !== "cache-aware") {
+        throw new TypeError("--prompt-layout must be priority or cache-aware.");
+      }
+      options.promptLayout = value;
+      index += 1;
     } else if (arg === "--fail-on-over-budget") {
       options.failOnOverBudget = true;
+    } else if (arg === "--fail-on-dropped") {
+      options.failOnDropped = true;
+    } else if (arg === "--fail-on-naive-over-budget") {
+      options.failOnNaiveOverBudget = true;
     } else {
       throw new TypeError(`Unknown option: ${arg}`);
     }
@@ -235,7 +283,11 @@ Options:
   --max-input-tokens <number>   Hard input token budget.
   --reserve-output-tokens <n>   Reserve part of the input budget.
   --max-recent-messages <n>     Recent chat messages to consider.
+  --context-ranking <mode>      semantic (default) or length.
+  --prompt-layout <mode>        priority (default) or cache-aware.
   --format <table|json|messages>
   --fail-on-over-budget         Exit 2 if compacted context exceeds budget.
+  --fail-on-dropped             Exit 2 if any context or messages are dropped.
+  --fail-on-naive-over-budget   Exit 2 if uncompacted context exceeds budget.
 `);
 }

@@ -109,10 +109,10 @@ Example output:
 {
   "report": {
     "modelUsed": "nano-mini",
-    "inputTokens": 505,
-    "originalTokens": 846,
-    "savedTokens": 341,
-    "savedPercent": 40.3
+    "inputTokens": 151,
+    "originalTokens": 1423,
+    "savedTokens": 1284,
+    "savedPercent": 90.2
   }
 }
 ```
@@ -144,15 +144,15 @@ Nano Agent Benchmark
 
 Task              Budget    Naive tokens  Nano tokens  Saved     Dropped
 coding assistant  140       191           121          36.6%     1
-long chat         130       208           116          44.2%     3
+long chat         130       215           116          46.0%     3
 meeting summary   120       168           93           44.6%     1
 policy answer     140       212           95           55.2%     1
 RAG answer        150       243           114          53.1%     2
-support ticket    160       328           153          53.4%     2
+support ticket    160       335           153          54.3%     2
 
-Total naive context: 1,350 tokens
+Total naive context: 1,364 tokens
 Total nano context:  692 tokens
-Total saved:         48.7%
+Total saved:         49.3%
 ```
 
 ## OpenAI Adapter
@@ -223,25 +223,45 @@ Use it in CI:
 npx @pallattu/nano-agent budget \
   --input prompts/support-ticket.json \
   --max-input-tokens 1200 \
-  --fail-on-over-budget
+  --fail-on-over-budget \
+  --fail-on-dropped
 ```
+
+Additional CLI flags:
+
+- `--fail-on-over-budget`: exit 2 if the compacted packet still exceeds `maxInputTokens`
+- `--fail-on-dropped`: exit 2 if any context or older messages were dropped to fit the budget
+- `--fail-on-naive-over-budget`: exit 2 if the uncompacted input exceeds `maxInputTokens`
+- `--context-ranking <semantic|length>`: choose relevance ranking (default) or shortest-first ranking
+- `--prompt-layout <priority|cache-aware>`: choose priority order (default) or stable-prefix order
 
 See `examples/github-action/prompt-budget.yml` for a GitHub Actions workflow.
 
 Or use the reusable action:
 
 ```yaml
-- uses: jacob-git/nano-agent/action@v0
+- uses: jacob-git/nano-agent@v0
   with:
     input: prompts/support-ticket.json
     max-input-tokens: 1200
+    fail-on-dropped: "true"
 ```
+
+Optional action inputs: `format` (`table`, `json`, `messages`), `fail-on-dropped`, `fail-on-naive-over-budget`, and `package`.
 
 ## Core Concepts
 
 ### Token Budget
 
 Set `maxInputTokens`. Nano Agent builds a compact context packet and drops low-priority context before the model call.
+
+### Semantic Context Ranking
+
+By default (`contextRanking: "semantic"`), Nano Agent scores context keys and values against the goal, instructions, memory, and latest user message using lightweight BM25 ranking so relevant entries are kept ahead of irrelevant noise. Pass `contextRanking: "length"` for shortest-first ordering, or supply a custom `(entry, query) => number` function.
+
+### Cache-Aware Prompt Layout
+
+Set `promptLayout: "cache-aware"` (and optionally `stableContextKeys`) to place stable prefix messages first (`instructions`, `memory`, `stableContextKeys`) before dynamic parts (`goal`, remaining `context`, `recent messages`). Packing still runs by priority, and the reordered layout improves provider prompt-cache hit rates.
 
 ### Working Memory
 
@@ -252,21 +272,29 @@ Memory is intentionally small:
 - constraints
 - unresolved tasks
 
-No vector database is required for v0.1.
+No vector database is required.
 
-### Cheap-First Execution
+### Cheap-First Execution and JSON Schema Validation
 
 Use a cheap model first. Add a validator and strong model only when you want escalation.
 
 ```ts
+import { createJsonSchemaValidator, createNanoAgent } from "@pallattu/nano-agent";
+
 const agent = createNanoAgent({
   budget: { maxInputTokens: 1200 },
   models: {
     cheap: miniModel,
     strong: frontierModel,
   },
-  validator: (response) => ({
-    ok: response.text.includes("required field"),
+  validator: createJsonSchemaValidator({
+    type: "object",
+    required: ["category", "action"],
+    properties: {
+      category: { type: "string", enum: ["billing", "access", "bug"] },
+      action: { type: "string", minLength: 1 },
+    },
+    additionalProperties: false,
   }),
 });
 ```
@@ -307,6 +335,22 @@ Standalone context budgeter for any LLM call.
 
 Creates a small working memory snapshot.
 
+### `createJsonSchemaValidator(schema, options)`
+
+Creates a `NanoValidator` that parses JSON (including fenced code blocks) and checks it against a JSON Schema.
+
+### `validateJsonSchema(value, schema)`
+
+Validates a parsed JavaScript value against a JSON Schema object.
+
+### `rankContextEntries(entries, query, ranker)`
+
+Ranks context entries using BM25 semantic relevance, `"length"`, or a custom scorer.
+
+### `scoreContextRelevance(entry, query, allEntries)`
+
+Computes the BM25 relevance score for a single context entry.
+
 ### `createOpenAIResponsesModel(client, options)`
 
 Creates an adapter for `client.responses.create()`.
@@ -337,8 +381,7 @@ It is a small runtime primitive for this problem:
 
 ## Roadmap
 
-- JSON schema validator helper
-- semantic context ranking
-- cache-aware prompt layout
-- hosted public benchmark corpus
-- package-specific GitHub Action wrapper
+- pluggable model-specific tokenizers (tiktoken, Anthropic token counting)
+- streaming support with budget tracking
+- tool-call output compaction helpers
+- multi-turn memory distillation helpers

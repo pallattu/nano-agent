@@ -13,6 +13,14 @@ inputs:
     description: "Output format: table, json, or messages."
     required: false
     default: table
+  fail-on-dropped:
+    description: "Fail (exit 2) if any context or messages are dropped to fit the budget."
+    required: false
+    default: "false"
+  fail-on-naive-over-budget:
+    description: "Fail (exit 2) if uncompacted naive context exceeds max-input-tokens."
+    required: false
+    default: "false"
   package:
     description: Package spec to run.
     required: false
@@ -24,16 +32,22 @@ runs:
     - name: Check prompt budget
       shell: bash
       run: |
+        ARGS=(
+          budget
+          --input "${{ inputs.input }}"
+          --max-input-tokens "${{ inputs.max-input-tokens }}"
+          --format "${{ inputs.format }}"
+          --fail-on-over-budget
+        )
+        if [ "${{ inputs.fail-on-dropped }}" = "true" ]; then
+          ARGS+=(--fail-on-dropped)
+        fi
+        if [ "${{ inputs.fail-on-naive-over-budget }}" = "true" ]; then
+          ARGS+=(--fail-on-naive-over-budget)
+        fi
+
         if [ "${{ inputs.package }}" = "." ]; then
-          node dist/cli.js budget \
-            --input "${{ inputs.input }}" \
-            --max-input-tokens "${{ inputs.max-input-tokens }}" \
-            --format "${{ inputs.format }}" \
-            --fail-on-over-budget
+          node dist/cli.js "${ARGS[@]}"
         else
-          npx --yes "${{ inputs.package }}" budget \
-            --input "${{ inputs.input }}" \
-            --max-input-tokens "${{ inputs.max-input-tokens }}" \
-            --format "${{ inputs.format }}" \
-            --fail-on-over-budget
+          npx --yes "${{ inputs.package }}" "${ARGS[@]}"
         fi

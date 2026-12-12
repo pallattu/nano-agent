@@ -148,11 +148,17 @@ function render() {
   const maxTokens = Number(budget.value);
   budgetValue.value = `${maxTokens.toLocaleString()} tokens`;
 
+  const instructionText = "Instruction:\nUse only facts in context.";
+  const memoryText = "Memory:\nConstraint: High-impact actions require approval.\nPreference: Keep answers concise.";
+  const rawContext = splitContext(context.value);
+  const query = [goal.value, instructionText, memoryText].filter(Boolean).join("\n");
+  const rankedContext = rankContextEntries(rawContext, query);
+
   const candidates = [
     { label: "goal", priority: 100, text: `Goal:\n${goal.value}` },
-    { label: "instruction:1", priority: 90, text: "Instruction:\nUse only facts in context." },
-    { label: "memory", priority: 80, text: "Memory:\nConstraint: High-impact actions require approval.\nPreference: Keep answers concise." },
-    ...splitContext(context.value).map((item, index) => ({
+    { label: "instruction:1", priority: 90, text: instructionText },
+    { label: "memory", priority: 80, text: memoryText },
+    ...rankedContext.map((item, index) => ({
       label: `context:${item.label}`,
       priority: 60 - index,
       text: `Context: ${item.label}\n${item.text}`,
@@ -172,9 +178,13 @@ function render() {
       used += tokens;
     } else if (item.priority >= 80 && maxTokens - used > 24) {
       const trimmed = trimToTokens(item.text, maxTokens - used);
-      kept.push(`${item.label}:trimmed`);
-      messages.push({ role: "system", content: trimmed });
-      used += estimateTokens(trimmed);
+      if (trimmed) {
+        kept.push(`${item.label}:trimmed`);
+        messages.push({ role: "system", content: trimmed });
+        used += estimateTokens(trimmed);
+      } else {
+        dropped.push(item.label);
+      }
     } else {
       dropped.push(item.label);
     }
@@ -235,15 +245,100 @@ function estimateTokens(text) {
   return Math.max(1, Math.ceil((wordish + charEstimate) / 2));
 }
 
-function trimToTokens(text, maxTokens) {
-  const words = String(text ?? "").split(/\s+/).filter(Boolean);
-  let output = "";
-  for (const word of words) {
-    const candidate = output ? `${output} ${word}` : word;
-    if (estimateTokens(candidate) > maxTokens) break;
-    output = candidate;
+const STOPWORDS = new Set([
+  "a", "an", "and", "are", "as", "at", "be", "but", "by", "can", "do", "for",
+  "from", "has", "have", "he", "her", "his", "how", "if", "in", "into", "is",
+  "it", "its", "just", "may", "me", "my", "no", "not", "of", "on", "or", "our",
+  "out", "she", "so", "some", "such", "than", "that", "the", "their", "them",
+  "then", "there", "these", "they", "this", "to", "too", "up", "us", "use",
+  "was", "we", "were", "what", "when", "where", "which", "who", "will", "with",
+  "you", "your",
+]);
+
+function splitIdentifier(text) {
+  return String(text ?? "")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ");
+}
+
+function tokenizeSemantic(text) {
+  const normalized = splitIdentifier(text).toLowerCase();
+  const matches = normalized.match(/[a-z0-9]+/g);
+  if (!matches) return [];
+  return matches.filter((token) => token.length >= 2 && !STOPWORDS.has(token));
+}
+
+function rankContextEntries(entries, query) {
+  if (entries.length === 0) return [];
+  const queryTerms = [...new Set(tokenizeSemantic(query))];
+  if (queryTerms.length === 0) {
+    return [...entries].sort((a, b) => a.text.length - b.text.length);
   }
-  return output ? `${output} ...` : "";
+
+  const docs = entries.map((entry) => {
+    const tokens = tokenizeSemantic(`${splitIdentifier(entry.label)} ${entry.text}`);
+    const counts = new Map();
+    for (const token of tokens) {
+      counts.set(token, (counts.get(token) ?? 0) + 1);
+    }
+    return { entry, length: tokens.length, counts };
+  });
+
+  const avgdl = Math.max(1, docs.reduce((sum, doc) => sum + doc.length, 0) / docs.length);
+  const k1 = 1.2;
+  const b = 0.75;
+  const dfMap = new Map();
+  for (const term of queryTerms) {
+    let df = 0;
+    for (const doc of docs) {
+      if (doc.counts.has(term)) df += 1;
+    }
+    dfMap.set(term, df);
+  }
+
+  return docs
+    .map((doc) => {
+      let score = 0;
+      if (doc.length > 0) {
+        for (const term of queryTerms) {
+          const tf = doc.counts.get(term) ?? 0;
+          if (tf === 0) continue;
+          const df = dfMap.get(term) ?? 0;
+          const idf = Math.log(1 + (docs.length - df + 0.5) / (df + 0.5));
+          const norm = (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * (doc.length / avgdl)));
+          score += idf * norm;
+        }
+      }
+      return { ...doc.entry, score };
+    })
+    .sort((a, bSort) => {
+      if (Math.abs(bSort.score - a.score) >= 1e-9) return bSort.score - a.score;
+      return a.text.length - bSort.text.length;
+    });
+}
+
+function trimToTokens(text, maxTokens) {
+  const value = String(text ?? "");
+  if (maxTokens <= 0) return "";
+  if (estimateTokens(value) <= maxTokens) return value;
+
+  const words = value.split(/\s+/).filter(Boolean);
+  let low = 1;
+  let high = words.length;
+  let best = "";
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const candidate = `${words.slice(0, mid).join(" ")} ...`;
+    if (estimateTokens(candidate) <= maxTokens) {
+      best = candidate;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  return best;
 }
 
 function slugify(value) {

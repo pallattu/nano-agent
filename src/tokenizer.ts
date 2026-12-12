@@ -14,13 +14,13 @@ export function trimToTokens(text: string, maxTokens: number, estimate = estimat
   if (estimate(value) <= maxTokens) return value;
 
   const words = value.split(/\s+/).filter(Boolean);
-  let low = 0;
+  let low = 1;
   let high = words.length;
   let best = "";
 
   while (low <= high) {
     const mid = Math.floor((low + high) / 2);
-    const candidate = words.slice(0, mid).join(" ");
+    const candidate = `${words.slice(0, mid).join(" ")} ...`;
     if (estimate(candidate) <= maxTokens) {
       best = candidate;
       low = mid + 1;
@@ -29,5 +29,5 @@ export function trimToTokens(text: string, maxTokens: number, estimate = estimat
     }
   }
 
-  return best ? `${best} ...` : "";
+  return best;
 }

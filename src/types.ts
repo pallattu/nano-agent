@@ -4,12 +4,24 @@ export type NanoModelMessage = {
   name?: string;
 };
 
+export type NanoPromptLayout = "priority" | "cache-aware";
+
+export type NanoContextEntry = {
+  key: string;
+  value: string;
+};
+
+export type NanoContextRanker = (entry: NanoContextEntry, query: string) => number;
+
+export type NanoContextRanking = "semantic" | "length" | NanoContextRanker;
+
 export type NanoContextInput = {
   goal: string;
   instructions?: string | string[];
   context?: Record<string, unknown>;
   memory?: NanoMemorySnapshot;
   messages?: NanoModelMessage[];
+  stableContextKeys?: string[];
 };
 
 export type NanoMemorySnapshot = {
@@ -63,11 +75,15 @@ export type NanoAgentConfig = {
   maxRecentMessages?: number;
   estimateTokens?: (text: string) => number;
   validator?: NanoValidator;
+  contextRanking?: NanoContextRanking;
+  promptLayout?: NanoPromptLayout;
+  stableContextKeys?: string[];
 };
 
 export type NanoContextPacket = {
   goal: string;
   messages: NanoModelMessage[];
+  layout: NanoPromptLayout;
   inputTokens: number;
   originalTokens: number;
   savedTokens: number;
