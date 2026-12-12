@@ -1,0 +1,31 @@
+# AGENTS.md: Nano Agent
+
+## Overview
+Nano Agent (`@pallattu/nano-agent`) is a lightweight TypeScript runtime, CLI, and composite GitHub Action for building AI workflows with strict input-token budgets, compact working memory, semantic context ranking, cache-aware prompt layouts, and cheap-first model escalation.
+
+## Commands
+- `npm run build`: Compile `src/` to `dist/` with TypeScript (`tsc`).
+- `npm test`: Build and run all unit tests with Node's test runner (`node --test tests/*.test.mjs`).
+- `npm run demo`: Build and run the refund demo (`examples/refund-demo.mjs`).
+- `npm run benchmark`: Build and run fixture benchmarks (`examples/benchmark.mjs`).
+- `npm pack --dry-run`: Inspect the npm package tarball contents.
+
+## Repository Layout
+- `src/`: Core runtime (`context.ts`, `agent.ts`, `memory.ts`, `ranking.ts`, `validator.ts`, `tokenizer.ts`, `adapters.ts`, `pricing.ts`, `cli.ts`, `types.ts`, `index.ts`).
+- `benchmarks/fixtures/`: JSON benchmark fixtures.
+- `examples/`: Runnable provider and GitHub Action examples.
+- `site/`: Static interactive demo hosted at `https://nano-agent.pages.dev`.
+- `tests/`: Unit and CLI test suites (`*.test.mjs`).
+- `action.yml`: Composite GitHub Action (`uses: jacob-git/nano-agent@v0`).
+- Companion VS Code extension repo: `/Users/jacobgeorge/Projects/nano-agent-vscode` (Marketplace ID `Pallattu.nano-agent-vscode`).
+
+## Architecture Guardrails
+- Keep zero runtime dependencies (`openai` stays an optional peer dependency).
+- Preserve strict TypeScript (`"module": "NodeNext"`, `"verbatimModuleSyntax": true`): use `.js` extensions on relative imports and `import type` for type-only imports.
+- Keep context compaction, ranking, token estimation, and validation deterministic and offline-first (no required API keys).
+- Always run `npm test`, `npm run demo`, and `npm run benchmark` before cutting a release.
+
+## VS Code Extension & Plugin Publishing Defaults
+- Visual Studio Marketplace / Open VSX publisher: `Pallattu`
+- npm scope: `@pallattu`, GitHub owner: `jacob-git`, license: `MIT`
+- Package VSIX releases with `npx --yes @vscode/vsce package` (`--no-dependencies` when bundled) for manual upload or tag-based CI publishing.
