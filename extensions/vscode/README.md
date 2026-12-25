@@ -101,3 +101,7 @@ Nano Agent analysis runs locally in the VS Code extension host. This extension d
 ## No MCP Required
 
 This extension uses VS Code commands and chat participant APIs directly. It does not require MCP, a backend service, a GitHub App Copilot Extension, or a VS Code language model tool.
+
+## Privacy and telemetry
+
+This extension runs locally with zero telemetry. Any model calls occur only when explicitly configured with your own provider API key. Licensed under MIT (`LICENSE`).

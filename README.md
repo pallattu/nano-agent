@@ -402,3 +402,11 @@ It is a small runtime primitive for this problem:
 - streaming support with budget tracking
 - tool-call output compaction helpers
 - multi-turn memory distillation helpers
+
+## Privacy, LLM data flows, and disclaimers
+
+Nano Agent is a personal, noncommercial open-source project operated by Jacob George (not a registered legal entity), licensed under MIT and provided **"AS IS"** without warranty or SLA.
+
+- **User-supplied API keys:** Users supply their own model provider API keys. When you invoke a model provider, the budgeted context packet and prompt are sent directly to that provider under the provider's terms and privacy policy.
+- **Sensitive data warning:** Do not send secrets, credentials, payment card data, health records, or regulated personal data inside prompts unless your provider agreement and security controls permit it.
+- **Output responsibility:** Model outputs may be inaccurate or incomplete and should be reviewed before relying on them in production systems.
