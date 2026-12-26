@@ -8,7 +8,7 @@ This policy covers:
 - GitHub Action (`action.yml`)
 - VS Code extension (`extensions/vscode`)
 
-Support status: This project is maintained as a personal, noncommercial open-source initiative by Jacob George on a best-effort basis with no formal SLA.
+Support status: This project is maintained as a personal, noncommercial open-source initiative under the Pallattu name on a best-effort basis with no formal SLA.
 
 ## Reporting a Vulnerability
 
