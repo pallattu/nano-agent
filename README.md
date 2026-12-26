@@ -410,3 +410,7 @@ Nano Agent is a personal, noncommercial open-source project operated by Jacob Ge
 - **User-supplied API keys:** Users supply their own model provider API keys. When you invoke a model provider, the budgeted context packet and prompt are sent directly to that provider under the provider's terms and privacy policy.
 - **Sensitive data warning:** Do not send secrets, credentials, payment card data, health records, or regulated personal data inside prompts unless your provider agreement and security controls permit it.
 - **Output responsibility:** Model outputs may be inaccurate or incomplete and should be reviewed before relying on them in production systems.
+
+## Accessibility
+
+See the [accessibility statement](ACCESSIBILITY.md) for our accessibility target and how to report barriers.
